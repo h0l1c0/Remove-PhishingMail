@@ -32,10 +32,10 @@ function Write-Log {
 
 function Show-Banner {
     Write-Host ""
-    Write-Host "╔══════════════════════════════════════════════════════╗" -ForegroundColor Red
-    Write-Host "║       PHISHING MAIL REMOVAL TOOL  v1.0               ║" -ForegroundColor Red
-    Write-Host "║       IR / SOC — Exchange On-Premises                ║" -ForegroundColor Red
-    Write-Host "╚══════════════════════════════════════════════════════╝" -ForegroundColor Red
+    Write-Host "======================================================" -ForegroundColor Red
+    Write-Host "  PHISHING MAIL REMOVAL TOOL  v1.1" -ForegroundColor Red
+    Write-Host "  IR / SOC -- Exchange On-Premises" -ForegroundColor Red
+    Write-Host "======================================================" -ForegroundColor Red
     Write-Host ""
 }
 
@@ -80,7 +80,7 @@ function Search-PhishingMail {
     $mailboxes = Get-Mailbox -ResultSize Unlimited -EA SilentlyContinue |
         Where-Object { $_.RecipientTypeDetails -in @("UserMailbox","SharedMailbox") }
 
-    Write-Host "`nScanking $($mailboxes.Count) mailboxes..." -ForegroundColor Yellow
+    Write-Host "`nScanning $($mailboxes.Count) mailboxes..." -ForegroundColor Yellow
     $i = 0
     foreach ($mb in $mailboxes) {
         $i++
@@ -119,17 +119,10 @@ function Remove-PhishingFromMailboxes {
     $success = 0; $failed = 0
     foreach ($mb in $AffectedMailboxes) {
         try {
-            if ($HardDelete) {
-                Search-Mailbox -Identity $mb.Email `
-                    -SearchQuery $Query `
-                    -DeleteContent -Force `
-                    -EA Stop | Out-Null
-            } else {
-                Search-Mailbox -Identity $mb.Email `
-                    -SearchQuery $Query `
-                    -DeleteContent -Force `
-                    -EA Stop | Out-Null
-            }
+            Search-Mailbox -Identity $mb.Mailbox `
+                -SearchQuery $Query `
+                -DeleteContent -Force `
+                -EA Stop | Out-Null
             Write-Log "DELETED from $($mb.Mailbox) ($($mb.Count) items)" "SUCCESS"
             $success++
         } catch {
@@ -147,7 +140,8 @@ function Show-Menu {
     Write-Host "  [1] By sender address/domain" -ForegroundColor White
     Write-Host "  [2] By subject" -ForegroundColor White
     Write-Host "  [3] By sender + subject" -ForegroundColor White
-    Write-Host "  [4] Custom KQL query" -ForegroundColor White
+    Write-Host "  [4] By attachment name/extension" -ForegroundColor White
+    Write-Host "  [5] Custom KQL query" -ForegroundColor White
     Write-Host "  [Q] Quit" -ForegroundColor White
     Write-Host "────────────────────────────────────────" -ForegroundColor DarkGray
     return (Read-Host "Select").Trim()
@@ -172,6 +166,17 @@ function Build-Query {
             return "$fromPart AND Subject:`"$subj`""
         }
         "4" {
+            Write-Host "  Examples: invoice.pdf | malware.exe | .zip | .js" -ForegroundColor DarkGray
+            $att = Read-Host "Attachment name or extension"
+            if ($att -match '^\.' ) {
+                # extension like .exe .zip
+                return "AttachmentExtension:$att"
+            } else {
+                # exact filename or partial
+                return "Attachment:`"$att`""
+            }
+        }
+        "5" {
             return (Read-Host "Enter KQL query")
         }
     }

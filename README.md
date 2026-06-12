@@ -4,10 +4,9 @@ PowerShell tool for IR/SOC teams to search and delete phishing emails from all E
 
 ## Features
 
-- Search by sender, subject, or custom KQL query
+- Search by sender, subject, attachment name/extension, or custom KQL
 - Preview affected mailboxes before deletion
 - SoftDelete (recoverable) or HardDelete (permanent)
-- Auto-detects available method: `Search-Mailbox` or `ComplianceSearch`
 - Full audit log of every action with timestamps
 - Works on Exchange On-Premises (2013 / 2016 / 2019)
 
@@ -40,13 +39,17 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 
 ### Search options
 
-| Option | Example |
-|--------|---------|
-| By sender domain | `phish.com` |
-| By sender email | `noreply@evil.com` |
-| By subject | `Urgent: Verify your account` |
-| Sender + Subject | Combined search |
-| Custom KQL | `From:evil.com AND Received:2026-06-04` |
+| # | Option | Input example | Generated KQL |
+|---|--------|---------------|---------------|
+| 1 | By sender email | `evil@phish.com` | `From:"evil@phish.com"` |
+| 1 | By sender domain | `phish.com` | `From:*@phish.com` |
+| 2 | By subject | `Urgent: Verify your account` | `Subject:"Urgent: Verify your account"` |
+| 3 | Sender + Subject | combined | `From:"x" AND Subject:"y"` |
+| 4 | By attachment name | `invoice.pdf` | `Attachment:"invoice.pdf"` |
+| 4 | By attachment extension | `.exe` | `AttachmentExtension:.exe` |
+| 5 | Custom KQL | any | passed as-is |
+
+See [KQL_GUIDE.md](KQL_GUIDE.md) for full query syntax and examples.
 
 ### Flow
 
@@ -84,18 +87,18 @@ Tested on Exchange 2019 with 6 mailboxes:
 | CPU impact | +2% |
 | RAM impact | None |
 
-For 500+ mailboxes use `ComplianceSearch` fallback (runs in background, no direct load on Exchange).
+For 500+ mailboxes use ComplianceSearch (New-MailboxSearch) — runs in background, no direct load on Exchange.
 
 ## Log format
 
 ```
-[2026-06-04 10:23:11][INFO]    Session started by soc-analyst on JUMP01
-[2026-06-04 10:23:12][INFO]    Query: From:"noreply@phish.com"
-[2026-06-04 10:23:45][INFO]    Found 47 emails in 12 mailboxes
-[2026-06-04 10:23:51][ACTION]  Deleting (SoftDelete): From:"noreply@phish.com"
-[2026-06-04 10:24:03][SUCCESS] Deleted from John Smith (4 items)
-[2026-06-04 10:24:05][SUCCESS] Deleted from Jane Doe (3 items)
-[2026-06-04 10:24:31][ACTION]  Result: 12 OK, 0 FAILED
+[2026-06-11 23:20:38] [INFO]    Session started by Administrator on DC
+[2026-06-11 23:20:39] [INFO]    Query: Attachment:"invoice_march.zip"
+[2026-06-11 23:22:28] [INFO]    Found 3 emails in 3 mailboxes
+[2026-06-11 23:23:22] [ACTION]  Starting deletion: HardDelete (permanent)
+[2026-06-11 23:23:23] [SUCCESS] DELETED from Test User 1 (1 items)
+[2026-06-11 23:23:23] [SUCCESS] DELETED from Test User 2 (1 items)
+[2026-06-11 23:23:24] [ACTION]  Done: 3 OK, 0 FAILED
 ```
 
 ## References
