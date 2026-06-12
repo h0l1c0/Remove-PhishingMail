@@ -11,7 +11,8 @@
 #>
 
 param(
-    [string]$ExchangeServer = "dc.watanuki104.local",
+    [Parameter(Mandatory=$false)]
+    [string]$ExchangeServer = "",
     [string]$LogPath = "C:\IR-Logs\phish-removal-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
 )
 
@@ -39,20 +40,23 @@ function Show-Banner {
     Write-Host ""
 }
 
-# ── Подключение к Exchange ─────────────────────────────────────────────────────
+# Connect to Exchange
 function Connect-ExchangeSession {
-    # Уже подключены через EMS?
+    # Already connected via EMS?
     if (Get-Command Get-Mailbox -EA SilentlyContinue) {
         Write-Log "Exchange cmdlets already available"
         return $true
     }
-    # Попытка snap-in (локально на Exchange сервере)
+    # Try local PSSnapin (running directly on Exchange server)
     try {
         Add-PSSnapin Microsoft.Exchange.Management.PowerShell.SnapIn -EA Stop
         Write-Log "Connected via PSSnapin"
         return $true
     } catch {}
-    # Попытка remote PS session
+    # Remote PS session — prompt for server if not provided
+    if (-not $ExchangeServer) {
+        $ExchangeServer = Read-Host "Exchange server hostname or IP"
+    }
     try {
         Write-Log "Connecting to $ExchangeServer via remote PS..."
         $cred = Get-Credential -Message "Exchange Admin credentials"

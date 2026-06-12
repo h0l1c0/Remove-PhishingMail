@@ -26,12 +26,14 @@ Reopen Exchange Management Shell after assigning roles.
 ## Usage
 
 ```powershell
-# Run from Exchange Management Shell:
+# Run from Exchange Management Shell (no parameters needed — EMS already connected):
 Set-ExecutionPolicy Bypass -Scope Process -Force
 .\Remove-PhishingMail.ps1
 
-# Optional: specify Exchange server
+# From any host with Exchange Tools — specify your Exchange server:
 .\Remove-PhishingMail.ps1 -ExchangeServer "mail.corp.local"
+
+# If -ExchangeServer is omitted, the script will prompt for it interactively.
 
 # Optional: custom log path
 .\Remove-PhishingMail.ps1 -LogPath "D:\IR-Logs\incident-2026.log"
